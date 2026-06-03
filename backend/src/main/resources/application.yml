@@ -130,6 +130,7 @@ resilience4j:
 customs:
   api:
     base-url: ${CUSTOMS_API_BASE_URL:https://apis.data.go.kr/1220000/Itemtrade}
+    country-trade-base-url: ${CUSTOMS_COUNTRY_API_BASE_URL:https://apis.data.go.kr/1220000/Countryitrade}
     service-key: ${CUSTOMS_API_SERVICE_KEY:8934a6b7e23cf1f2acb44a9ea72cfa97e60fc14e4d425fdf4df1bd8a91ff49ea}
     connect-timeout: 10000
     read-timeout: 30000

@@ -24,13 +24,16 @@ public class CustomsApiService {
     private static final String CIRCUIT_BREAKER_NAME = "customsApi";
 
     private final CustomsApiClient customsApiClient;
+    private final CountryTradeApiClient countryTradeApiClient;
     private final CustomsApiProperties customsApiProperties;
 
     public CustomsApiService(
         CustomsApiClient customsApiClient,
+        CountryTradeApiClient countryTradeApiClient,
         CustomsApiProperties customsApiProperties
     ) {
         this.customsApiClient = customsApiClient;
+        this.countryTradeApiClient = countryTradeApiClient;
         this.customsApiProperties = customsApiProperties;
     }
 
@@ -145,6 +148,87 @@ public class CustomsApiService {
 
         logger.info("전체 무역 통계 데이터 로드 완료: 총 {} 건", allData.size());
         return allData;
+    }
+
+    /**
+     * 국가별 품목 무역통계 전체 데이터 조회 (getCountryitradeList)
+     * 응답에 cntyCd 필드가 포함되어 국가별 수출 현황 구축에 사용된다.
+     */
+    public List<CustomsApiResponse.TradeData> getAllCountryTradeStatistics(
+        String startYearMonth,
+        String endYearMonth,
+        String hsCode
+    ) {
+        List<CustomsApiResponse.TradeData> allData = new ArrayList<>();
+        int pageNo = 1;
+        int numOfRows = 100;
+
+        logger.info("국가별 무역통계 데이터 로드 시작: {} ~ {}", startYearMonth, endYearMonth);
+
+        while (true) {
+            CustomsApiResponse response = getCountryTradeStatisticsPage(
+                startYearMonth, endYearMonth, hsCode, pageNo, numOfRows);
+
+            if (response == null || response.getTradeDataList() == null
+                    || response.getTradeDataList().isEmpty()) {
+                break;
+            }
+
+            allData.addAll(response.getTradeDataList());
+            logger.info("국가별 페이지 {} 로드 완료: {} 건 (누계 {} 건)",
+                pageNo, response.getTradeDataList().size(), allData.size());
+
+            if (!response.hasMorePages()) {
+                break;
+            }
+            pageNo++;
+        }
+
+        logger.info("국가별 무역통계 데이터 로드 완료: 총 {} 건", allData.size());
+        return allData;
+    }
+
+    @CircuitBreaker(name = CIRCUIT_BREAKER_NAME, fallbackMethod = "getCountryTradeStatisticsPageFallback")
+    @Retry(name = CIRCUIT_BREAKER_NAME)
+    @RateLimiter(name = CIRCUIT_BREAKER_NAME)
+    public CustomsApiResponse getCountryTradeStatisticsPage(
+        String startYearMonth,
+        String endYearMonth,
+        String hsCode,
+        int pageNo,
+        int numOfRows
+    ) {
+        logger.debug("국가별 API 페이징 호출: page={}, rows={}, hsCode={}", pageNo, numOfRows, hsCode);
+
+        try {
+            String serviceKey = customsApiProperties.getServiceKey();
+
+            if (serviceKey == null || serviceKey.isEmpty() || "YOUR_API_KEY".equals(serviceKey)) {
+                throw new CustomsApiException("관세청 API 서비스 키가 설정되지 않았습니다.");
+            }
+
+            CustomsApiResponse response = countryTradeApiClient.getCountryTradeStatistics(
+                serviceKey, startYearMonth, endYearMonth, hsCode, pageNo, numOfRows);
+
+            if (response == null || response.getTradeDataList() == null) {
+                return createEmptyResponse();
+            }
+
+            return response;
+
+        } catch (Exception e) {
+            logger.error("국가별 API 페이징 호출 실패: page={}, error={}", pageNo, e.getMessage(), e);
+            throw new CustomsApiException("국가별 API 페이징 호출 실패: " + e.getMessage(), e);
+        }
+    }
+
+    @SuppressWarnings("unused")
+    private CustomsApiResponse getCountryTradeStatisticsPageFallback(
+        String startYearMonth, String endYearMonth, String hsCode,
+        int pageNo, int numOfRows, Throwable t
+    ) {
+        logger.error("국가별 API 페이지 {} Fallback 실행: {}", pageNo, t.getMessage());
+        return createEmptyResponse();
     }
 
     @CircuitBreaker(name = CIRCUIT_BREAKER_NAME, fallbackMethod = "getTradeStatisticsPageFallback")
