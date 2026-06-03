@@ -22,12 +22,10 @@ public class CustomsDataProcessor implements ItemProcessor<CustomsApiResponse.Tr
     private static final Logger logger = LoggerFactory.getLogger(CustomsDataProcessor.class);
     private static final DateTimeFormatter YEAR_MONTH_FORMATTER = DateTimeFormatter.ofPattern("yyyyMM");
     private static final DateTimeFormatter YEAR_MONTH_DOT_FORMATTER = DateTimeFormatter.ofPattern("yyyy.MM");
-    private static final String WORLD_COUNTRY_CODE = "WLD";
-
     private final CountryRepository countryRepository;
     private final ProductCategoryRepository productCategoryRepository;
 
-    private Country worldCountry; // 캐시: WORLD Country
+    private final java.util.Map<String, Country> countryCache = new java.util.concurrent.ConcurrentHashMap<>();
 
     public CustomsDataProcessor(
         CountryRepository countryRepository,
@@ -40,11 +38,26 @@ public class CustomsDataProcessor implements ItemProcessor<CustomsApiResponse.Tr
     @Override
     public ExportStatistic process(CustomsApiResponse.TradeData item) throws Exception {
         try {
-            // 1. WORLD Country 조회 (캐시 사용)
-            if (worldCountry == null) {
-                worldCountry = countryRepository.findByCountryCode(CountryCode.from(WORLD_COUNTRY_CODE))
-                    .orElseThrow(() -> new IllegalStateException(
-                        "WORLD Country(WLD)를 찾을 수 없습니다. DB 마이그레이션을 확인하세요."));
+            // 1. 국가코드(cntyCd)로 Country 조회 — 없으면 skip
+            String cntyCd = item.getCntyCd();
+            if (cntyCd == null || cntyCd.isBlank()) {
+                logger.warn("국가코드 없는 데이터 skip: hsCode={}, year={}", item.getHsCode(), item.getYear());
+                return null;
+            }
+
+            Country country = countryCache.computeIfAbsent(cntyCd, code -> {
+                try {
+                    return countryRepository.findByCountryCode(CountryCode.from(code))
+                        .orElse(null);
+                } catch (Exception e) {
+                    logger.warn("국가 조회 실패: cntyCd={}, error={}", code, e.getMessage());
+                    return null;
+                }
+            });
+
+            if (country == null) {
+                logger.debug("DB에 등록되지 않은 국가 skip: cntyCd={}", cntyCd);
+                return null;
             }
 
             // 2. ProductCategory 조회 또는 생성
@@ -62,7 +75,7 @@ public class CustomsDataProcessor implements ItemProcessor<CustomsApiResponse.Tr
 
             // 5. ExportStatistic 생성
             ExportStatistic statistic = ExportStatistic.create(
-                worldCountry,
+                country,
                 productCategory,
                 period.year(),
                 period.month(),
@@ -86,14 +99,14 @@ public class CustomsDataProcessor implements ItemProcessor<CustomsApiResponse.Tr
             // 8. 데이터 출처 표시
             statistic.markAsCustomsApiData();
 
-            logger.debug("관세청 데이터 변환 완료: hsCode={}, period={}, exportValue={}",
-                item.getHsCode(), period, exportValue);
+            logger.debug("관세청 데이터 변환 완료: cntyCd={}, hsCode={}, period={}, exportValue={}",
+                cntyCd, item.getHsCode(), period, exportValue);
 
             return statistic;
 
         } catch (Exception e) {
-            logger.error("관세청 데이터 처리 실패: hsCode={}, error={}",
-                item.getHsCode(), e.getMessage(), e);
+            logger.error("관세청 데이터 처리 실패: cntyCd={}, hsCode={}, error={}",
+                item.getCntyCd(), item.getHsCode(), e.getMessage(), e);
             // 처리 실패한 항목은 건너뛰기
             return null;
         }

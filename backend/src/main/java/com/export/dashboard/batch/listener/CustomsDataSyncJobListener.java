@@ -6,11 +6,13 @@ import org.slf4j.LoggerFactory;
 import org.springframework.batch.core.JobExecution;
 import org.springframework.batch.core.JobExecutionListener;
 import org.springframework.batch.core.StepExecution;
+import org.springframework.cache.CacheManager;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.util.List;
 
 /**
  * 관세청 데이터 동기화 Job Listener
@@ -21,10 +23,17 @@ public class CustomsDataSyncJobListener implements JobExecutionListener {
 
     private static final Logger logger = LoggerFactory.getLogger(CustomsDataSyncJobListener.class);
 
-    private final BatchNotificationService notificationService;
+    private static final List<String> CACHES_TO_EVICT = List.of(
+        "dashboard-summary", "export-statistics", "available-years",
+        "export-analytics", "yearly-trend"
+    );
 
-    public CustomsDataSyncJobListener(BatchNotificationService notificationService) {
+    private final BatchNotificationService notificationService;
+    private final CacheManager cacheManager;
+
+    public CustomsDataSyncJobListener(BatchNotificationService notificationService, CacheManager cacheManager) {
         this.notificationService = notificationService;
+        this.cacheManager = cacheManager;
     }
 
     @Override
@@ -60,6 +69,7 @@ public class CustomsDataSyncJobListener implements JobExecutionListener {
             long processedCount = jobExecution.getStepExecutions().stream()
                 .mapToLong(StepExecution::getWriteCount)
                 .sum();
+            evictCaches();
             notificationService.notifyJobSuccess(jobName, processedCount, durationSeconds);
         } else {
             logger.error("배치 작업 실패");
@@ -71,5 +81,15 @@ public class CustomsDataSyncJobListener implements JobExecutionListener {
         }
 
         logger.info("========================================");
+    }
+
+    private void evictCaches() {
+        CACHES_TO_EVICT.forEach(cacheName -> {
+            var cache = cacheManager.getCache(cacheName);
+            if (cache != null) {
+                cache.clear();
+                logger.info("캐시 무효화: {}", cacheName);
+            }
+        });
     }
 }

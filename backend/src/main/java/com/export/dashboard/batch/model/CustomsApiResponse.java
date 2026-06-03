@@ -92,6 +92,14 @@ public class CustomsApiResponse {
         @JacksonXmlProperty(localName = "year")
         private String year;
 
+        /** 국가별 무역통계 API(getCountryitradeList)에서 반환하는 국가코드 (ISO 3자리) */
+        @JacksonXmlProperty(localName = "cntyCd")
+        private String cntyCd;
+
+        /** 국가별 무역통계 API(getCountryitradeList)에서 반환하는 국가명(한글) */
+        @JacksonXmlProperty(localName = "cntyNm")
+        private String cntyNm;
+
         @JacksonXmlProperty(localName = "hsCode")
         private String hsCode;
 
@@ -115,6 +123,12 @@ public class CustomsApiResponse {
 
         public String getYear() { return year; }
         public void setYear(String year) { this.year = year; }
+
+        public String getCntyCd() { return cntyCd; }
+        public void setCntyCd(String cntyCd) { this.cntyCd = cntyCd; }
+
+        public String getCntyNm() { return cntyNm; }
+        public void setCntyNm(String cntyNm) { this.cntyNm = cntyNm; }
 
         public String getHsCode() { return hsCode; }
         public void setHsCode(String hsCode) { this.hsCode = hsCode; }
@@ -156,8 +170,8 @@ public class CustomsApiResponse {
 
         @Override
         public String toString() {
-            return String.format("TradeData[year=%s, hsCode=%s, statKor=%s, expDlr=%s, impDlr=%s]",
-                year, hsCode, statKor, expDlr, impDlr);
+            return String.format("TradeData[year=%s, cntyCd=%s, hsCode=%s, statKor=%s, expDlr=%s, impDlr=%s]",
+                year, cntyCd, hsCode, statKor, expDlr, impDlr);
         }
     }
 }

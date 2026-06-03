@@ -62,8 +62,8 @@ public class CustomsApiItemReader implements ItemReader<CustomsApiResponse.Trade
         List<String> itProductCodes = itProductFilterService.getAllProductCodes();
         logger.info("IT 제품 코드 {} 건에 대한 데이터 조회", itProductCodes.size());
 
-        // 페이징을 처리하며 전체 품목 데이터 조회 (국가별 구분 없음)
-        List<CustomsApiResponse.TradeData> allData = customsApiService.getAllTradeStatistics(
+        // 국가별 품목 무역통계 API로 전체 데이터 조회 (cntyCd 필드 포함)
+        List<CustomsApiResponse.TradeData> allData = customsApiService.getAllCountryTradeStatistics(
             startYearMonth,
             endYearMonth,
             null // hsSgn: null로 설정하여 전체 품목 조회

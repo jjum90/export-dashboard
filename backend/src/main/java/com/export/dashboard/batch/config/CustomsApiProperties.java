@@ -10,7 +10,8 @@ import org.springframework.context.annotation.Configuration;
 @ConfigurationProperties(prefix = "customs.api")
 public class CustomsApiProperties {
 
-    private String baseUrl = "https://unipass.customs.go.kr:38010/ext/rest";
+    private String baseUrl = "https://apis.data.go.kr/1220000/Itemtrade";
+    private String countryTradeBaseUrl = "https://apis.data.go.kr/1220000/Countryitrade";
     private String serviceKey;
     private int connectTimeout = 10000;
     private int readTimeout = 30000;
@@ -21,6 +22,14 @@ public class CustomsApiProperties {
 
     public void setBaseUrl(String baseUrl) {
         this.baseUrl = baseUrl;
+    }
+
+    public String getCountryTradeBaseUrl() {
+        return countryTradeBaseUrl;
+    }
+
+    public void setCountryTradeBaseUrl(String countryTradeBaseUrl) {
+        this.countryTradeBaseUrl = countryTradeBaseUrl;
     }
 
     public String getServiceKey() {
