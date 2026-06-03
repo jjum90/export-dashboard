@@ -3,7 +3,6 @@ package com.export.dashboard.batch.config;
 import org.quartz.*;
 import org.springframework.batch.core.Job;
 import org.springframework.batch.core.configuration.JobRegistry;
-import org.springframework.batch.core.configuration.support.JobRegistryBeanPostProcessor;
 import org.springframework.batch.core.launch.JobLauncher;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
@@ -20,17 +19,6 @@ public class QuartzSchedulerConfiguration {
 
     public QuartzSchedulerConfiguration(CustomsBatchProperties batchProperties) {
         this.batchProperties = batchProperties;
-    }
-
-    /**
-     * JobRegistryBeanPostProcessor
-     * Job을 JobRegistry에 자동 등록
-     */
-    @Bean
-    public JobRegistryBeanPostProcessor jobRegistryBeanPostProcessor(JobRegistry jobRegistry) {
-        JobRegistryBeanPostProcessor postProcessor = new JobRegistryBeanPostProcessor();
-        postProcessor.setJobRegistry(jobRegistry);
-        return postProcessor;
     }
 
     /**

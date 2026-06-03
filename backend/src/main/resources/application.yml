@@ -22,6 +22,7 @@ spring:
     init:
       mode: always
       encoding: UTF-8
+      continue-on-error: true
 
   data:
     redis:
@@ -49,25 +50,18 @@ spring:
       table-prefix: BATCH_
 
   # Quartz Scheduler Configuration
+  # memory 모드 사용: Spring Batch가 이미 JDBC로 Job 이력을 관리하므로
+  # Quartz는 스케줄 트리거 역할만 담당 (JDBC 저장 불필요, QRTZ_ 테이블 불필요)
   quartz:
-    job-store-type: jdbc
-    jdbc:
-      initialize-schema: always
+    job-store-type: memory
     properties:
       org:
         quartz:
           scheduler:
             instanceName: ExportDashboardScheduler
-            instanceId: AUTO
-          jobStore:
-            class: org.quartz.impl.jdbcjobstore.JobStoreTX
-            driverDelegateClass: org.quartz.impl.jdbcjobstore.PostgreSQLDelegate
-            tablePrefix: QRTZ_
-            isClustered: true
-            clusterCheckinInterval: 20000
           threadPool:
             class: org.quartz.simpl.SimpleThreadPool
-            threadCount: 10
+            threadCount: 5
             threadPriority: 5
 
 server:
@@ -135,8 +129,8 @@ resilience4j:
 # Customs API Configuration
 customs:
   api:
-    base-url: ${CUSTOMS_API_BASE_URL:https://unipass.customs.go.kr:38010/ext/rest}
-    service-key: ${CUSTOMS_API_SERVICE_KEY:YOUR_API_KEY}
+    base-url: ${CUSTOMS_API_BASE_URL:https://apis.data.go.kr/1220000/Itemtrade}
+    service-key: ${CUSTOMS_API_SERVICE_KEY:8934a6b7e23cf1f2acb44a9ea72cfa97e60fc14e4d425fdf4df1bd8a91ff49ea}
     connect-timeout: 10000
     read-timeout: 30000
 

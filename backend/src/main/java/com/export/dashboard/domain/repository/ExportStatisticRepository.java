@@ -124,6 +124,22 @@ public interface ExportStatisticRepository {
     List<Integer> findAllYears();
 
     /**
+     * 데이터 출처별 특정 년월 데이터 건수 조회 (배치 Step 3 검증용)
+     */
+    Long countByDataSourceAndPeriod(String dataSource, Integer year, Integer month);
+
+    /**
+     * 수출 금액이 음수인 이상 데이터 건수 조회
+     */
+    Long countNegativeExportValues();
+
+    /**
+     * 특정 년월/출처의 최대 수출 금액 조회 (이상치 탐지용)
+     */
+    java.math.BigDecimal getMaxExportValueByDataSourceAndPeriod(
+        String dataSource, Integer year, Integer month);
+
+    /**
      * 수출 통계 삭제
      */
     void delete(ExportStatistic exportStatistic);

@@ -19,6 +19,9 @@ backend/mvnw*
 backend/*.jar
 backend/*.war
 
+# Node.js (root)
+node_modules/
+
 # Frontend (Vue.js)
 frontend/node_modules/
 frontend/dist/
@@ -38,3 +41,10 @@ docker-compose.override.yml
 # Temp files
 *.tmp
 *.temp
+*.stackdump
+
+# Test reports
+frontend/playwright-report/
+
+# Local docs
+code-review-comment.instructions.md

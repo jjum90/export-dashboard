@@ -84,6 +84,32 @@ public interface JpaExportStatisticRepository extends JpaRepository<ExportStatis
     @Query("SELECT DISTINCT e.period.year FROM ExportStatistic e ORDER BY e.period.year DESC")
     List<Integer> findAllYears();
 
+    /**
+     * 데이터 출처별 특정 년월 데이터 건수 조회 (Step 3 검증용)
+     */
+    @Query("SELECT COUNT(e) FROM ExportStatistic e " +
+           "WHERE e.dataSource = :dataSource AND e.period.year = :year AND e.period.month = :month")
+    Long countByDataSourceAndPeriod(
+        @Param("dataSource") String dataSource,
+        @Param("year") Integer year,
+        @Param("month") Integer month);
+
+    /**
+     * 수출 금액이 음수인 이상 데이터 건수 조회
+     */
+    @Query("SELECT COUNT(e) FROM ExportStatistic e WHERE e.exportValue.amount < 0")
+    Long countNegativeExportValues();
+
+    /**
+     * 특정 년월의 최대 수출 금액 조회 (이상치 탐지용)
+     */
+    @Query("SELECT MAX(e.exportValue.amount) FROM ExportStatistic e " +
+           "WHERE e.period.year = :year AND e.period.month = :month AND e.dataSource = :dataSource")
+    java.math.BigDecimal getMaxExportValueByDataSourceAndPeriod(
+        @Param("dataSource") String dataSource,
+        @Param("year") Integer year,
+        @Param("month") Integer month);
+
     @Query("SELECT e FROM ExportStatistic e " +
            "WHERE e.country = :country AND e.productCategory = :productCategory " +
            "AND e.period.year = :year AND e.period.month = :month")
