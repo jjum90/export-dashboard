@@ -54,7 +54,7 @@ public class CustomsApiItemReader implements ItemReader<CustomsApiResponse.Trade
     }
 
     /**
-     * 관세청 API로부터 데이터 로드
+     * 관세청 API로부터 전체 데이터 로드 (페이징 자동 처리)
      */
     private void loadData() {
         logger.info("관세청 API 데이터 로드 시작: {} ~ {}", startYearMonth, endYearMonth);
@@ -62,28 +62,21 @@ public class CustomsApiItemReader implements ItemReader<CustomsApiResponse.Trade
         List<String> itProductCodes = itProductFilterService.getAllProductCodes();
         logger.info("IT 제품 코드 {} 건에 대한 데이터 조회", itProductCodes.size());
 
-        // 모든 IT 제품 코드에 대해 API 호출 (HS코드 파라미터 없이 전체 조회)
-        // 관세청 API는 국가별 구분이 없으므로 전체 통계 조회
-        CustomsApiResponse response = customsApiService.getTradeStatistics(
+        // 페이징을 처리하며 전체 품목 데이터 조회 (국가별 구분 없음)
+        List<CustomsApiResponse.TradeData> allData = customsApiService.getAllTradeStatistics(
             startYearMonth,
             endYearMonth,
             null // hsSgn: null로 설정하여 전체 품목 조회
         );
 
-        if (response != null && response.getTradeDataList() != null) {
-            // IT 제품만 필터링
-            List<CustomsApiResponse.TradeData> filteredData = response.getTradeDataList().stream()
-                .filter(data -> itProductFilterService.isItProduct(data.getHsCode()))
-                .toList();
+        // IT 제품만 필터링
+        List<CustomsApiResponse.TradeData> filteredData = allData.stream()
+            .filter(data -> itProductFilterService.isItProduct(data.getHsCode()))
+            .toList();
 
-            logger.info("전체 {} 건 중 IT 제품 {} 건 필터링 완료",
-                response.getTradeDataList().size(), filteredData.size());
+        logger.info("전체 {} 건 중 IT 제품 {} 건 필터링 완료", allData.size(), filteredData.size());
 
-            this.dataIterator = filteredData.iterator();
-        } else {
-            logger.warn("관세청 API 응답이 비어있습니다");
-            this.dataIterator = java.util.Collections.emptyIterator();
-        }
+        this.dataIterator = filteredData.iterator();
     }
 
     /**

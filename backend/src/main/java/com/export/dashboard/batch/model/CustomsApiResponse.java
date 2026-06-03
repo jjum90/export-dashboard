@@ -1,163 +1,154 @@
 package com.export.dashboard.batch.model;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlElementWrapper;
+import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
+import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlRootElement;
 
 import java.math.BigDecimal;
+import java.util.Collections;
 import java.util.List;
 
 /**
- * 관세청 API 응답 모델
+ * 관세청 APIs.data.go.kr XML 응답 모델
+ * XML 구조: <response><header>...</header><body><items><item>...</item></items></body></response>
  */
+@JacksonXmlRootElement(localName = "response")
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class CustomsApiResponse {
 
-    @JsonProperty("TexpimpMtYyQy")
-    private List<TradeData> tradeDataList;
+    @JacksonXmlProperty(localName = "body")
+    private Body body;
 
     public List<TradeData> getTradeDataList() {
-        return tradeDataList;
+        if (body == null || body.items == null || body.items.itemList == null) {
+            return Collections.emptyList();
+        }
+        return body.items.itemList;
     }
 
-    public void setTradeDataList(List<TradeData> tradeDataList) {
-        this.tradeDataList = tradeDataList;
+    public void setTradeDataList(List<TradeData> list) {
+        // backward compat - not used for XML parsing
     }
 
-    /**
-     * 무역 데이터 (관세청 API 응답 필드)
-     */
+    public Integer getTotalCount() {
+        return body != null ? body.totalCount : null;
+    }
+
+    public void setTotalCount(Integer totalCount) {
+        if (body != null) body.totalCount = totalCount;
+    }
+
+    public Integer getPageNo() {
+        return body != null ? body.pageNo : null;
+    }
+
+    public void setPageNo(Integer pageNo) {
+        if (body != null) body.pageNo = pageNo;
+    }
+
+    public Integer getNumOfRows() {
+        return body != null ? body.numOfRows : null;
+    }
+
+    public void setNumOfRows(Integer numOfRows) {
+        if (body != null) body.numOfRows = numOfRows;
+    }
+
+    /** apis.data.go.kr는 페이징 없이 전체 데이터를 반환 */
+    public boolean hasMorePages() {
+        return false;
+    }
+
+    public int getNextPageNo() {
+        return body != null && body.pageNo != null ? body.pageNo + 1 : 2;
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static class Body {
+        @JacksonXmlProperty(localName = "items")
+        Items items;
+
+        @JacksonXmlProperty(localName = "numOfRows")
+        Integer numOfRows;
+
+        @JacksonXmlProperty(localName = "pageNo")
+        Integer pageNo;
+
+        @JacksonXmlProperty(localName = "totalCount")
+        Integer totalCount;
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static class Items {
+        @JacksonXmlElementWrapper(useWrapping = false)
+        @JacksonXmlProperty(localName = "item")
+        List<TradeData> itemList;
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
     public static class TradeData {
 
-        @JsonProperty("year")
-        private String year; // 기간 (YYYYMM)
+        @JacksonXmlProperty(localName = "year")
+        private String year;
 
-        @JsonProperty("hsCode")
-        private String hsCode; // HS코드
+        @JacksonXmlProperty(localName = "hsCode")
+        private String hsCode;
 
-        @JsonProperty("statKor")
-        private String statKor; // 품목명 (한글)
+        @JacksonXmlProperty(localName = "statKor")
+        private String statKor;
 
-        @JsonProperty("expDlr")
-        private String expDlr; // 수출금액(달러)
+        @JacksonXmlProperty(localName = "expDlr")
+        private String expDlr;
 
-        @JsonProperty("expWgt")
-        private String expWgt; // 수출중량(KG)
+        @JacksonXmlProperty(localName = "expWgt")
+        private String expWgt;
 
-        @JsonProperty("impDlr")
-        private String impDlr; // 수입금액(달러)
+        @JacksonXmlProperty(localName = "impDlr")
+        private String impDlr;
 
-        @JsonProperty("impWgt")
-        private String impWgt; // 수입중량(KG)
+        @JacksonXmlProperty(localName = "impWgt")
+        private String impWgt;
 
-        @JsonProperty("balPayments")
-        private String balPayments; // 무역수지
+        @JacksonXmlProperty(localName = "balPayments")
+        private String balPayments;
 
-        // Getters and Setters
-        public String getYear() {
-            return year;
-        }
+        public String getYear() { return year; }
+        public void setYear(String year) { this.year = year; }
 
-        public void setYear(String year) {
-            this.year = year;
-        }
+        public String getHsCode() { return hsCode; }
+        public void setHsCode(String hsCode) { this.hsCode = hsCode; }
 
-        public String getHsCode() {
-            return hsCode;
-        }
+        public String getStatKor() { return statKor; }
+        public void setStatKor(String statKor) { this.statKor = statKor; }
 
-        public void setHsCode(String hsCode) {
-            this.hsCode = hsCode;
-        }
+        public String getExpDlr() { return expDlr; }
+        public void setExpDlr(String expDlr) { this.expDlr = expDlr; }
 
-        public String getStatKor() {
-            return statKor;
-        }
+        public String getExpWgt() { return expWgt; }
+        public void setExpWgt(String expWgt) { this.expWgt = expWgt; }
 
-        public void setStatKor(String statKor) {
-            this.statKor = statKor;
-        }
+        public String getImpDlr() { return impDlr; }
+        public void setImpDlr(String impDlr) { this.impDlr = impDlr; }
 
-        public String getExpDlr() {
-            return expDlr;
-        }
+        public String getImpWgt() { return impWgt; }
+        public void setImpWgt(String impWgt) { this.impWgt = impWgt; }
 
-        public void setExpDlr(String expDlr) {
-            this.expDlr = expDlr;
-        }
+        public String getBalPayments() { return balPayments; }
+        public void setBalPayments(String balPayments) { this.balPayments = balPayments; }
 
-        public String getExpWgt() {
-            return expWgt;
-        }
-
-        public void setExpWgt(String expWgt) {
-            this.expWgt = expWgt;
-        }
-
-        public String getImpDlr() {
-            return impDlr;
-        }
-
-        public void setImpDlr(String impDlr) {
-            this.impDlr = impDlr;
-        }
-
-        public String getImpWgt() {
-            return impWgt;
-        }
-
-        public void setImpWgt(String impWgt) {
-            this.impWgt = impWgt;
-        }
-
-        public String getBalPayments() {
-            return balPayments;
-        }
-
-        public void setBalPayments(String balPayments) {
-            this.balPayments = balPayments;
-        }
-
-        /**
-         * 수출금액을 BigDecimal로 변환
-         */
-        public BigDecimal getExpDlrAsBigDecimal() {
-            return parseBigDecimal(expDlr);
-        }
-
-        /**
-         * 수출중량을 BigDecimal로 변환
-         */
-        public BigDecimal getExpWgtAsBigDecimal() {
-            return parseBigDecimal(expWgt);
-        }
-
-        /**
-         * 수입금액을 BigDecimal로 변환
-         */
-        public BigDecimal getImpDlrAsBigDecimal() {
-            return parseBigDecimal(impDlr);
-        }
-
-        /**
-         * 수입중량을 BigDecimal로 변환
-         */
-        public BigDecimal getImpWgtAsBigDecimal() {
-            return parseBigDecimal(impWgt);
-        }
-
-        /**
-         * 무역수지를 BigDecimal로 변환
-         */
-        public BigDecimal getBalPaymentsAsBigDecimal() {
-            return parseBigDecimal(balPayments);
-        }
+        public BigDecimal getExpDlrAsBigDecimal() { return parseBigDecimal(expDlr); }
+        public BigDecimal getExpWgtAsBigDecimal() { return parseBigDecimal(expWgt); }
+        public BigDecimal getImpDlrAsBigDecimal() { return parseBigDecimal(impDlr); }
+        public BigDecimal getImpWgtAsBigDecimal() { return parseBigDecimal(impWgt); }
+        public BigDecimal getBalPaymentsAsBigDecimal() { return parseBigDecimal(balPayments); }
 
         private BigDecimal parseBigDecimal(String value) {
             if (value == null || value.trim().isEmpty()) {
                 return BigDecimal.ZERO;
             }
             try {
-                // 쉼표 제거 후 변환
-                String cleaned = value.replaceAll(",", "").trim();
-                return new BigDecimal(cleaned);
+                return new BigDecimal(value.replaceAll(",", "").trim());
             } catch (NumberFormatException e) {
                 return BigDecimal.ZERO;
             }

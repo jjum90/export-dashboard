@@ -6,8 +6,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 /**
- * 관세청 API Feign Client
- * 관세청 공공 API를 통해 무역 통계 데이터 조회
+ * 관세청 API Feign Client (apis.data.go.kr/1220000/Itemtrade)
  */
 @FeignClient(
     name = "customs-api",
@@ -16,20 +15,21 @@ import org.springframework.web.bind.annotation.RequestParam;
 )
 public interface CustomsApiClient {
 
-    /**
-     * 무역통계 조회 API
-     *
-     * @param serviceKey API 인증키
-     * @param strtYymm   시작년월 (YYYYMM)
-     * @param endYymm    종료년월 (YYYYMM)
-     * @param hsSgn      품목코드 (선택, HS코드)
-     * @return 무역 통계 응답
-     */
-    @GetMapping("/TexpimpMtYyQy")
+    @GetMapping("/getItemtradeList")
     CustomsApiResponse getTradeStatistics(
         @RequestParam("serviceKey") String serviceKey,
         @RequestParam("strtYymm") String strtYymm,
         @RequestParam("endYymm") String endYymm,
         @RequestParam(value = "hsSgn", required = false) String hsSgn
+    );
+
+    @GetMapping("/getItemtradeList")
+    CustomsApiResponse getTradeStatisticsPaged(
+        @RequestParam("serviceKey") String serviceKey,
+        @RequestParam("strtYymm") String strtYymm,
+        @RequestParam("endYymm") String endYymm,
+        @RequestParam(value = "hsSgn", required = false) String hsSgn,
+        @RequestParam(value = "pageNo", defaultValue = "1") int pageNo,
+        @RequestParam(value = "numOfRows", defaultValue = "100") int numOfRows
     );
 }

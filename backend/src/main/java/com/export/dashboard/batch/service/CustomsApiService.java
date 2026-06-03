@@ -10,6 +10,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * 관세청 API 호출 서비스
  * Circuit Breaker, Retry, Rate Limiter 패턴 적용
@@ -103,6 +106,88 @@ public class CustomsApiService {
         CustomsApiResponse response = new CustomsApiResponse();
         response.setTradeDataList(java.util.Collections.emptyList());
         return response;
+    }
+
+    /**
+     * 페이징을 처리하며 전체 무역 통계 데이터 조회
+     * API가 페이징을 지원하면 모든 페이지를 순차적으로 수집하고,
+     * 페이징 정보가 없으면 단일 요청으로 처리
+     */
+    public List<CustomsApiResponse.TradeData> getAllTradeStatistics(
+        String startYearMonth,
+        String endYearMonth,
+        String hsCode
+    ) {
+        List<CustomsApiResponse.TradeData> allData = new ArrayList<>();
+        int pageNo = 1;
+        int numOfRows = 100;
+
+        logger.info("전체 무역 통계 데이터 로드 시작: {} ~ {}", startYearMonth, endYearMonth);
+
+        while (true) {
+            CustomsApiResponse response = getTradeStatisticsPage(
+                startYearMonth, endYearMonth, hsCode, pageNo, numOfRows);
+
+            if (response == null || response.getTradeDataList() == null
+                    || response.getTradeDataList().isEmpty()) {
+                break;
+            }
+
+            allData.addAll(response.getTradeDataList());
+            logger.info("페이지 {} 로드 완료: {} 건 (누계 {} 건)",
+                pageNo, response.getTradeDataList().size(), allData.size());
+
+            if (!response.hasMorePages()) {
+                break;
+            }
+            pageNo++;
+        }
+
+        logger.info("전체 무역 통계 데이터 로드 완료: 총 {} 건", allData.size());
+        return allData;
+    }
+
+    @CircuitBreaker(name = CIRCUIT_BREAKER_NAME, fallbackMethod = "getTradeStatisticsPageFallback")
+    @Retry(name = CIRCUIT_BREAKER_NAME)
+    @RateLimiter(name = CIRCUIT_BREAKER_NAME)
+    public CustomsApiResponse getTradeStatisticsPage(
+        String startYearMonth,
+        String endYearMonth,
+        String hsCode,
+        int pageNo,
+        int numOfRows
+    ) {
+        logger.debug("관세청 API 페이징 호출: page={}, rows={}, hsCode={}", pageNo, numOfRows, hsCode);
+
+        try {
+            String serviceKey = customsApiProperties.getServiceKey();
+
+            if (serviceKey == null || serviceKey.isEmpty() || "YOUR_API_KEY".equals(serviceKey)) {
+                throw new CustomsApiException("관세청 API 서비스 키가 설정되지 않았습니다.");
+            }
+
+            CustomsApiResponse response = customsApiClient.getTradeStatisticsPaged(
+                serviceKey, startYearMonth, endYearMonth, hsCode, pageNo, numOfRows);
+
+            if (response == null || response.getTradeDataList() == null) {
+                return createEmptyResponse();
+            }
+
+            return response;
+
+        } catch (Exception e) {
+            logger.error("관세청 API 페이징 호출 실패: page={}, error={}", pageNo, e.getMessage(), e);
+            throw new CustomsApiException("관세청 API 페이징 호출 실패: " + e.getMessage(), e);
+        }
+    }
+
+    @SuppressWarnings("unused")
+    private CustomsApiResponse getTradeStatisticsPageFallback(
+        String startYearMonth, String endYearMonth, String hsCode,
+        int pageNo, int numOfRows, Throwable t
+    ) {
+        logger.error("관세청 API 페이지 {} Fallback 실행: {}", pageNo, t.getMessage());
+        return createEmptyResponse();
     }
 
     /**

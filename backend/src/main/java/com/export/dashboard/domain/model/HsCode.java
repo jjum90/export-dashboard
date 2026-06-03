@@ -1,16 +1,29 @@
 package com.export.dashboard.domain.model;
 
 import com.export.dashboard.domain.exception.InvalidValueObjectException;
+import jakarta.persistence.Embeddable;
+
+import java.util.Objects;
 
 /**
  * HS Code(Harmonized System Code)를 나타내는 Value Object
  * 2-10자리 숫자로 구성된 품목 분류 코드
+ *
+ * Java record 대신 일반 클래스로 구현 - Hibernate 6.3의 record 컴포넌트 순서 버그 회피
  */
-public record HsCode(String value, Integer level) {
+@Embeddable
+public class HsCode {
 
     private static final String HS_CODE_PATTERN = "^\\d{2,10}$";
 
-    public HsCode {
+    private String value;
+    private Integer level;
+
+    protected HsCode() {
+        // JPA 전용 - Hibernate가 DB에서 로딩 시 사용
+    }
+
+    private HsCode(String value, Integer level) {
         if (value == null || value.trim().isEmpty()) {
             throw new InvalidValueObjectException("HS 코드는 필수입니다.");
         }
@@ -28,7 +41,6 @@ public record HsCode(String value, Integer level) {
             );
         }
 
-        // HS 코드 레벨과 자릿수 일치성 검증
         int expectedLength = level * 2;
         if (trimmedValue.length() != expectedLength) {
             throw new InvalidValueObjectException(
@@ -37,7 +49,8 @@ public record HsCode(String value, Integer level) {
             );
         }
 
-        value = trimmedValue;
+        this.value = trimmedValue;
+        this.level = level;
     }
 
     public static HsCode from(String code, Integer level) {
@@ -48,27 +61,40 @@ public record HsCode(String value, Integer level) {
         return new HsCode(code, level);
     }
 
-    /**
-     * 상위 레벨 HS 코드 반환
-     */
+    public String value() {
+        return value;
+    }
+
+    public Integer level() {
+        return level;
+    }
+
     public HsCode getParent() {
         if (level <= 1) {
             throw new InvalidValueObjectException("레벨 1 HS 코드는 상위 코드가 없습니다.");
         }
-
         int parentLength = (level - 1) * 2;
-        String parentCode = value.substring(0, parentLength);
-        return new HsCode(parentCode, level - 1);
+        return HsCode.from(value.substring(0, parentLength), level - 1);
     }
 
-    /**
-     * 최상위 레벨(Chapter) HS 코드 반환
-     */
     public HsCode getChapter() {
         if (level == 1) {
             return this;
         }
-        return new HsCode(value.substring(0, 2), 1);
+        return HsCode.from(value.substring(0, 2), 1);
+    }
+
+    @Override
+    public boolean equals(Object obj) {
+        if (this == obj) return true;
+        if (obj == null || getClass() != obj.getClass()) return false;
+        HsCode other = (HsCode) obj;
+        return Objects.equals(value, other.value) && Objects.equals(level, other.level);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(value, level);
     }
 
     @Override

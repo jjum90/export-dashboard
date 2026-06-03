@@ -46,7 +46,10 @@ INSERT INTO countries (country_code, country_name_ko, country_name_en, region, c
 
 -- Oceania
 ('AUS', '호주', 'Australia', 'Oceania', 'Oceania', true, 0),
-('NZL', '뉴질랜드', 'New Zealand', 'Oceania', 'Oceania', true, 0);
+('NZL', '뉴질랜드', 'New Zealand', 'Oceania', 'Oceania', true, 0),
+
+-- World (관세청 API 전체 데이터용)
+('WLD', '전체', 'World', '전체', '전체', true, 0);
 
 -- =====================================================
 -- 2. PRODUCT CATEGORIES DATA
