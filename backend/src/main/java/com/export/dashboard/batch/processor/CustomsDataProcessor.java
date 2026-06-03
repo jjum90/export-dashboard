@@ -21,6 +21,7 @@ public class CustomsDataProcessor implements ItemProcessor<CustomsApiResponse.Tr
 
     private static final Logger logger = LoggerFactory.getLogger(CustomsDataProcessor.class);
     private static final DateTimeFormatter YEAR_MONTH_FORMATTER = DateTimeFormatter.ofPattern("yyyyMM");
+    private static final DateTimeFormatter YEAR_MONTH_DOT_FORMATTER = DateTimeFormatter.ofPattern("yyyy.MM");
     private static final String WORLD_COUNTRY_CODE = "WLD";
 
     private final CountryRepository countryRepository;
@@ -141,7 +142,9 @@ public class CustomsDataProcessor implements ItemProcessor<CustomsApiResponse.Tr
      */
     private ExportPeriod parsePeriod(String yearMonth) {
         try {
-            YearMonth ym = YearMonth.parse(yearMonth, YEAR_MONTH_FORMATTER);
+            DateTimeFormatter formatter = (yearMonth != null && yearMonth.contains("."))
+                ? YEAR_MONTH_DOT_FORMATTER : YEAR_MONTH_FORMATTER;
+            YearMonth ym = YearMonth.parse(yearMonth, formatter);
             return ExportPeriod.of(ym.getYear(), ym.getMonthValue());
         } catch (Exception e) {
             logger.error("기간 파싱 실패: {}", yearMonth, e);

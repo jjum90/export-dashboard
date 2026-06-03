@@ -1,18 +1,23 @@
 package com.export.dashboard.batch.config;
 
+import com.fasterxml.jackson.dataformat.xml.XmlMapper;
 import feign.Logger;
 import feign.Request;
 import feign.Retryer;
+import feign.codec.Decoder;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.ObjectFactory;
+import org.springframework.boot.autoconfigure.http.HttpMessageConverters;
 import org.springframework.cloud.openfeign.EnableFeignClients;
+import org.springframework.cloud.openfeign.support.SpringDecoder;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.converter.xml.MappingJackson2XmlHttpMessageConverter;
 
 import java.util.concurrent.TimeUnit;
 
 /**
- * Feign Client 설정
- * 관세청 API 호출을 위한 Feign 클라이언트 구성
+ * Feign Client 설정 - apis.data.go.kr XML 응답 파싱
  */
 @Configuration
 @EnableFeignClients(basePackages = "com.export.dashboard.batch.service")
@@ -40,7 +45,15 @@ public class FeignClientConfiguration {
 
     @Bean
     public Retryer retryer() {
-        // Resilience4j의 retry를 사용하므로 Feign의 기본 재시도는 비활성화
         return Retryer.NEVER_RETRY;
+    }
+
+    @Bean
+    public Decoder feignDecoder() {
+        MappingJackson2XmlHttpMessageConverter xmlConverter =
+            new MappingJackson2XmlHttpMessageConverter(new XmlMapper());
+        ObjectFactory<HttpMessageConverters> factory =
+            () -> new HttpMessageConverters(xmlConverter);
+        return new SpringDecoder(factory);
     }
 }
