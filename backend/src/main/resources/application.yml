@@ -49,6 +49,8 @@ spring:
       table-prefix: BATCH_
 
   # Quartz Scheduler Configuration
+  # job-store-type: jdbc 설정 시 Spring Boot가 DataSource를 자동 주입
+  # org.quartz.jobStore.class를 properties에 중복 정의하면 자동 주입이 우회되므로 제거
   quartz:
     job-store-type: jdbc
     jdbc:
@@ -60,10 +62,8 @@ spring:
             instanceName: ExportDashboardScheduler
             instanceId: AUTO
           jobStore:
-            class: org.quartz.impl.jdbcjobstore.JobStoreTX
-            driverDelegateClass: org.quartz.impl.jdbcjobstore.PostgreSQLDelegate
             tablePrefix: QRTZ_
-            isClustered: true
+            isClustered: false
             clusterCheckinInterval: 20000
           threadPool:
             class: org.quartz.simpl.SimpleThreadPool
