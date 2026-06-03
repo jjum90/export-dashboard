@@ -18,11 +18,13 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.batch.core.Job;
 import org.springframework.batch.core.Step;
+import org.springframework.batch.core.configuration.annotation.StepScope;
 import org.springframework.batch.core.job.builder.JobBuilder;
 import org.springframework.batch.core.repository.JobRepository;
 import org.springframework.batch.core.step.builder.StepBuilder;
 import org.springframework.batch.core.step.tasklet.Tasklet;
 import org.springframework.batch.repeat.RepeatStatus;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -91,11 +93,11 @@ public class CustomsDataSyncJobConfiguration {
      * 관세청 데이터 동기화 Job
      */
     @Bean
-    public Job customsDataSyncJob() {
+    public Job customsDataSyncJob(Step syncTradeDataStep) {
         return new JobBuilder("customsDataSyncJob", jobRepository)
             .listener(jobListener)
             .start(loadItProductCodesStep())
-            .next(syncTradeDataStep())
+            .next(syncTradeDataStep)
             .next(validateDataStep())
             .build();
     }
@@ -141,10 +143,10 @@ public class CustomsDataSyncJobConfiguration {
      * Step 2: API 호출 및 데이터 수집 (Chunk-based)
      */
     @Bean
-    public Step syncTradeDataStep() {
+    public Step syncTradeDataStep(CustomsApiItemReader customsApiItemReader) {
         return new StepBuilder("syncTradeDataStep", jobRepository)
             .<CustomsApiResponse.TradeData, ExportStatistic>chunk(batchProperties.getChunkSize(), transactionManager)
-            .reader(customsApiItemReader())
+            .reader(customsApiItemReader)
             .processor(customsDataProcessor)
             .writer(tradeStatisticWriter)
             .listener(stepListener)
@@ -152,20 +154,22 @@ public class CustomsDataSyncJobConfiguration {
     }
 
     /**
-     * Customs API Item Reader
+     * Customs API Item Reader - Job Parameter로 년월 주입
      */
     @Bean
-    public CustomsApiItemReader customsApiItemReader() {
-        // 지난 달 데이터 조회 (기본값)
-        YearMonth lastMonth = YearMonth.now().minusMonths(1);
-        String startYearMonth = lastMonth.format(YEAR_MONTH_FORMATTER);
-        String endYearMonth = lastMonth.format(YEAR_MONTH_FORMATTER);
+    @StepScope
+    public CustomsApiItemReader customsApiItemReader(
+        @Value("#{jobParameters['yearMonth']}") String yearMonth
+    ) {
+        String targetYearMonth = yearMonth != null
+            ? yearMonth
+            : YearMonth.now().minusMonths(1).format(YEAR_MONTH_FORMATTER);
 
         return new CustomsApiItemReader(
             customsApiService,
             itProductFilterService,
-            startYearMonth,
-            endYearMonth
+            targetYearMonth,
+            targetYearMonth
         );
     }
 
