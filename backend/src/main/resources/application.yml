@@ -49,25 +49,18 @@ spring:
       table-prefix: BATCH_
 
   # Quartz Scheduler Configuration
-  # job-store-type: jdbc 설정 시 Spring Boot가 DataSource를 자동 주입
-  # org.quartz.jobStore.class를 properties에 중복 정의하면 자동 주입이 우회되므로 제거
+  # memory 모드 사용: Spring Batch가 이미 JDBC로 Job 이력을 관리하므로
+  # Quartz는 스케줄 트리거 역할만 담당 (JDBC 저장 불필요, QRTZ_ 테이블 불필요)
   quartz:
-    job-store-type: jdbc
-    jdbc:
-      initialize-schema: always
+    job-store-type: memory
     properties:
       org:
         quartz:
           scheduler:
             instanceName: ExportDashboardScheduler
-            instanceId: AUTO
-          jobStore:
-            tablePrefix: QRTZ_
-            isClustered: false
-            clusterCheckinInterval: 20000
           threadPool:
             class: org.quartz.simpl.SimpleThreadPool
-            threadCount: 10
+            threadCount: 5
             threadPriority: 5
 
 server:
