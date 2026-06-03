@@ -105,7 +105,7 @@ public class CustomsDataProcessor implements ItemProcessor<CustomsApiResponse.Tr
         String hsCode = item.getHsCode();
         String productName = item.getStatKor();
 
-        return productCategoryRepository.findByHsCode(HsCode.from(hsCode))
+        return productCategoryRepository.findByHsCode(HsCode.from(hsCode, determineHsLevel(hsCode)))
             .orElseGet(() -> {
                 logger.info("새로운 ProductCategory 생성: hsCode={}, name={}", hsCode, productName);
 
@@ -121,18 +121,16 @@ public class CustomsDataProcessor implements ItemProcessor<CustomsApiResponse.Tr
     }
 
     /**
-     * HS코드 레벨 결정 (자릿수 기준)
+     * HS코드 레벨 결정 (level * 2 = 자릿수 규칙)
+     * Level 1=2자리, Level 2=4자리, Level 3=6자리, Level 4=8자리, Level 5=10자리
      */
     private int determineHsLevel(String hsCode) {
         if (hsCode == null) {
-            return 2;
+            return 1;
         }
         int length = hsCode.trim().length();
-        if (length <= 2) return 2;
-        if (length <= 4) return 4;
-        if (length <= 6) return 6;
-        if (length <= 8) return 8;
-        return 10;
+        int level = length / 2;
+        return Math.max(1, Math.min(5, level));
     }
 
     /**

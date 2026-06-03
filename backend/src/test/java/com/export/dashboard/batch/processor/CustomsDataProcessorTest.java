@@ -42,8 +42,8 @@ class CustomsDataProcessorTest {
         // WORLD Country 설정
         worldCountry = Country.create("WLD", "전체", "World", "전체", "전체");
 
-        // ProductCategory 설정
-        productCategory = ProductCategory.create("8542", 4, "전자집적회로", "Integrated Circuits");
+        // ProductCategory 설정 (레벨 2 = 4자리 HS코드: level * 2 = 자릿수)
+        productCategory = ProductCategory.create("8542", 2, "전자집적회로", "Integrated Circuits");
     }
 
     @Test

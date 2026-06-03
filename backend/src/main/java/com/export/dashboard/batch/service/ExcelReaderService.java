@@ -39,49 +39,40 @@ public class ExcelReaderService {
     public List<ItProductCode> loadItProductCodes(String filePath) {
         logger.info("Excel 파일에서 IT 제품 코드 로드 시작: {}", filePath);
 
-        try {
-            Resource resource = resourceLoader.getResource(filePath);
+        Resource resource = resourceLoader.getResource(filePath);
 
-            if (!resource.exists()) {
-                throw new ExcelProcessingException("Excel 파일을 찾을 수 없습니다: " + filePath);
-            }
+        if (!resource.exists()) {
+            throw new ExcelProcessingException("Excel 파일을 찾을 수 없습니다: " + filePath);
+        }
 
-            try (InputStream inputStream = resource.getInputStream();
-                 Workbook workbook = new XSSFWorkbook(inputStream)) {
+        try (InputStream inputStream = resource.getInputStream();
+             Workbook workbook = new XSSFWorkbook(inputStream)) {
 
-                Sheet sheet = workbook.getSheetAt(0);
-                List<ItProductCode> productCodes = new ArrayList<>();
+            Sheet sheet = workbook.getSheetAt(0);
+            List<ItProductCode> productCodes = new ArrayList<>();
+            int rowCount = 0;
 
-                // 헤더 행 건너뛰기 (첫 번째 행)
-                int startRow = 1;
-                int rowCount = 0;
-
-                for (int i = startRow; i <= sheet.getLastRowNum(); i++) {
-                    Row row = sheet.getRow(i);
-                    if (row == null) {
-                        continue;
-                    }
-
-                    try {
-                        ItProductCode productCode = parseRow(row);
-                        if (productCode != null) {
-                            productCodes.add(productCode);
-                            rowCount++;
-                        }
-                    } catch (Exception e) {
-                        logger.warn("행 {} 파싱 실패: {}", i + 1, e.getMessage());
-                    }
+            for (int i = 1; i <= sheet.getLastRowNum(); i++) {
+                Row row = sheet.getRow(i);
+                if (row == null) {
+                    continue;
                 }
-
-                logger.info("Excel 파일에서 IT 제품 코드 {} 건 로드 완료", rowCount);
-                return productCodes;
-
-            } catch (IOException e) {
-                throw new ExcelProcessingException("Excel 파일 읽기 실패: " + e.getMessage(), e);
+                try {
+                    ItProductCode productCode = parseRow(row);
+                    if (productCode != null) {
+                        productCodes.add(productCode);
+                        rowCount++;
+                    }
+                } catch (Exception e) {
+                    logger.warn("행 {} 파싱 실패: {}", i + 1, e.getMessage());
+                }
             }
+
+            logger.info("Excel 파일에서 IT 제품 코드 {} 건 로드 완료", rowCount);
+            return productCodes;
 
         } catch (IOException e) {
-            throw new ExcelProcessingException("Excel 파일 리소스 로드 실패: " + e.getMessage(), e);
+            throw new ExcelProcessingException("Excel 파일 읽기 실패: " + e.getMessage(), e);
         }
     }
 

@@ -7,11 +7,22 @@ import java.util.List;
 
 /**
  * 관세청 API 응답 모델
+ * 페이징 지원: totalCount/pageNo/numOfRows 필드가 응답에 포함될 경우 자동 파싱
  */
 public class CustomsApiResponse {
 
     @JsonProperty("TexpimpMtYyQy")
     private List<TradeData> tradeDataList;
+
+    // 페이징 메타데이터 (관세청 API 응답에 포함될 수 있음)
+    @JsonProperty("totalCount")
+    private Integer totalCount;
+
+    @JsonProperty("pageNo")
+    private Integer pageNo;
+
+    @JsonProperty("numOfRows")
+    private Integer numOfRows;
 
     public List<TradeData> getTradeDataList() {
         return tradeDataList;
@@ -19,6 +30,44 @@ public class CustomsApiResponse {
 
     public void setTradeDataList(List<TradeData> tradeDataList) {
         this.tradeDataList = tradeDataList;
+    }
+
+    public Integer getTotalCount() {
+        return totalCount;
+    }
+
+    public void setTotalCount(Integer totalCount) {
+        this.totalCount = totalCount;
+    }
+
+    public Integer getPageNo() {
+        return pageNo;
+    }
+
+    public void setPageNo(Integer pageNo) {
+        this.pageNo = pageNo;
+    }
+
+    public Integer getNumOfRows() {
+        return numOfRows;
+    }
+
+    public void setNumOfRows(Integer numOfRows) {
+        this.numOfRows = numOfRows;
+    }
+
+    /**
+     * 다음 페이지 존재 여부 (페이징 정보가 없으면 단일 페이지로 간주)
+     */
+    public boolean hasMorePages() {
+        if (totalCount == null || pageNo == null || numOfRows == null || numOfRows <= 0) {
+            return false;
+        }
+        return (long) pageNo * numOfRows < totalCount;
+    }
+
+    public int getNextPageNo() {
+        return pageNo != null ? pageNo + 1 : 2;
     }
 
     /**
