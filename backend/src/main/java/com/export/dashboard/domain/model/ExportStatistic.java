@@ -61,7 +61,7 @@ public class ExportStatistic extends AggregateRoot {
     @Embedded
     @AttributeOverrides({
         @AttributeOverride(name = "amount", column = @Column(name = "import_value_usd", precision = 15, scale = 2)),
-        @AttributeOverride(name = "currency", column = @Column(name = "currency", length = 3))
+        @AttributeOverride(name = "currency", column = @Column(name = "currency", length = 3, insertable = false, updatable = false))
     })
     private Money importValue;
 

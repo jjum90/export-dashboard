@@ -137,6 +137,12 @@
             <artifactId>jackson-databind</artifactId>
         </dependency>
 
+        <!-- XML Processing for Customs API -->
+        <dependency>
+            <groupId>com.fasterxml.jackson.dataformat</groupId>
+            <artifactId>jackson-dataformat-xml</artifactId>
+        </dependency>
+
         <!-- Dev Tools -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

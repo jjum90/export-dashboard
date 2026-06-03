@@ -234,6 +234,25 @@ public class ExportStatisticRepositoryImpl implements ExportStatisticRepository 
     }
 
     @Override
+    public Long countByDataSourceAndPeriod(String dataSource, Integer year, Integer month) {
+        Long count = jpaExportStatisticRepository.countByDataSourceAndPeriod(dataSource, year, month);
+        return count != null ? count : 0L;
+    }
+
+    @Override
+    public Long countNegativeExportValues() {
+        Long count = jpaExportStatisticRepository.countNegativeExportValues();
+        return count != null ? count : 0L;
+    }
+
+    @Override
+    public java.math.BigDecimal getMaxExportValueByDataSourceAndPeriod(
+            String dataSource, Integer year, Integer month) {
+        return jpaExportStatisticRepository.getMaxExportValueByDataSourceAndPeriod(
+            dataSource, year, month);
+    }
+
+    @Override
     public void delete(ExportStatistic exportStatistic) {
         jpaExportStatisticRepository.delete(exportStatistic);
     }
